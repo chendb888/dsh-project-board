@@ -1,0 +1,39 @@
+# Changelog
+
+本文件记录 dsh-project-board 逐版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本遵循 [SemVer](https://semver.org/)。
+
+## [0.6.3] - 2026-11-22
+
+### Added
+- 补充 **README.md**（功能特性 + 安装 + 使用 + 版本更新说明）与 **CHANGELOG.md**（逐版本变更），纳入 npm 发布文件。
+- 完善上架材料：用户可在 npm/GitHub 看到完整项目说明与更新内容（落实发布说明硬门禁）。
+
+### Notes
+- 0.3.0–0.6.2 的迭代明细见 `docs/baseline/16_迭代变更记录与现状基线.md`（V2.14–V2.49：对话镜像富渲染、依赖 SVG 流程图、动态进度、即时活动流、语音交互等）。
+
+## [0.2.0] - 2026-11-20
+
+### Added
+- 语音输入：SpeechRecognition → composer，语音转文字直接输入。
+- 自动播报：speechSynthesis 朗读新回复。
+- 依赖关系 SVG 流程图（节点 + 箭头 + 状态色）。
+- 进度动态加载百分比（类似游戏读条，done=100%）。
+- 最新对话即时可见：tool/call 即刻记入活动流（running），tool/result 更新同一条。
+
+### Changed
+- 对话镜像默认置底（useLayoutEffect），往上拉看旧消息。
+- 重发 npm（@chendb888/dsh-project-board@0.2.0）+ 推 GitHub + 更新官方市场条目。
+
+## [0.1.0] - 2026-11-20
+
+### Added
+- 首次正式发布到 npm（@chendb888/dsh-project-board）。
+- 蓝图初始化（project_init / project_bootstrap，文档门控）。
+- 实时白盒看板：任务卡、进度环、板块分组、散任务时间序。
+- 代码下钻：编辑卡 + diff、编号跳转、可点击开文档。
+- 依赖 DAG、关键路径高亮、燃尽图。
+- 面板内蓝图编辑、人工确认/重开闸门、证据门。
+- 导游解说旁路（因果链）。
+
+[0.2.0]: https://github.com/chendb888/dsh-project-board/releases/tag/v0.2.0
+[0.1.0]: https://github.com/chendb888/dsh-project-board/releases/tag/v0.1.0

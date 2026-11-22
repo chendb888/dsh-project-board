@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-project-board
+      name: '@chendb888/dsh-project-board'
+      config: {}
