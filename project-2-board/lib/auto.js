@@ -3,7 +3,7 @@ import { readFileSync, existsSync, readdirSync, statSync, writeFileSync, mkdirSy
 import { join, basename, extname } from 'node:path'
 import { TEMPLATES, detectTemplate, pdfTasks } from './spd.js'
 
-const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.dsh-project', 'coverage', '.next', 'out'])
+const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.dsh-project', 'coverage', '.next', 'out', 'dist-publish'])
 const isDir = p => { try { return statSync(p).isDirectory() } catch { return false } }
 const walk = (root, rel, depth, out, pred) => {
   if (depth > 4) return

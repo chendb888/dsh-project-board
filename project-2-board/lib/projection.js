@@ -56,22 +56,37 @@ function saveMetrics(cwd, taskId, rec) {
 function syncEnabled(cwd) {
   try { return JSON.parse(readFileSync(join(cwd, '.dsh-project', 'sync-config.json'), 'utf8')).enabled !== false } catch { return true }
 }
-/** 事件驱动自动同步：tool/result、turn/end、assistant/message 后即时按真实信号更新任务状态 */
+/** 事件驱动自动同步：事件路径只做廉价 existsSync 判定；全量扫描防抖放后台（2s），避免阻塞主线程卡死 */
+let fullSyncTimer = null
+function scheduleFullSync(cwd) {
+  if (fullSyncTimer) return
+  fullSyncTimer = setTimeout(() => {
+    fullSyncTimer = null
+    try {
+      const p = join(cwd, '.dsh-project', 'blueprint.json')
+      const bp = JSON.parse(readFileSync(p, 'utf8'))
+      const ch = autoSync(cwd, bp)
+      if (ch) writeFileSync(p, JSON.stringify(bp, null, 2) + '\n', 'utf8')
+    } catch {}
+  }, 2000)
+}
 function applyAutoSync(state) {
   if (process.env.DSH_PROJECTION_NO_PERSIST) return state
   if (!state.cwd || !state.blueprint || !syncEnabled(state.cwd)) return state
-  try {
-    const bpPath = join(state.cwd, '.dsh-project', 'blueprint.json')
-    if (!existsSync(bpPath)) return state
-    const bp = JSON.parse(readFileSync(bpPath, 'utf8'))
-    const changed = autoSync(state.cwd, bp)
-    if (changed) writeFileSync(bpPath, JSON.stringify(bp, null, 2) + '\n', 'utf8')
-    const tasks = { ...state.tasks }
-    for (const t of bp.tasks || []) {
-      if (tasks[t.id] && tasks[t.id].status !== 'running' && t.status) tasks[t.id] = { ...tasks[t.id], status: t.status }
+  const tasks = { ...state.tasks }
+  let changed = false
+  for (const t of state.blueprint.tasks || []) {
+    const cur = tasks[t.id]
+    if (!cur || cur.status === 'running') continue
+    const sec = t.sectionId || ''
+    const scope = t.scope || []
+    if (/doc|test|pdf/.test(sec) || /^(文档|测试|PDF)/.test(t.title || '')) {
+      const st = scope.length && scope.every(s => existsSync(join(state.cwd, String(s).split(':')[0]))) ? 'done' : 'pending'
+      if (st !== cur.status) { tasks[t.id] = { ...cur, status: st }; changed = true }
     }
-    return { ...state, tasks }
-  } catch { return state }
+  }
+  scheduleFullSync(state.cwd)
+  return changed ? { ...state, tasks } : state
 }
 
 /** 活跃项目根：会话 cwd 下 .dsh-project/active.json 指向真正在做的项目（解决"当前对话非本项目"） */
@@ -102,6 +117,18 @@ function initTasks(blueprint) {
   return tasks
 }
 
+/** 规范化依赖/范围为数组（兼容误传的字符索引对象 {0:'a',1:'b'}） */
+function asArray(v) {
+  if (Array.isArray(v)) return v
+  if (v && typeof v === 'object') {
+    const keys = Object.keys(v).filter(k => /^\d+$/.test(k)).sort((a, b) => +a - +b)
+    if (keys.length) { const s = keys.map(k => v[k]).join(''); return s ? [s] : [] }
+    return []
+  }
+  if (typeof v === 'string' && v) return [v]
+  return []
+}
+
 /** 从工具名+参数提取一个可读目标（当前动作展示用） */
 function extractTarget(name, args) {
   if (!args) return null
@@ -122,7 +149,7 @@ function applyToolCall(state, event) {
     if (state.tasks[args.taskId]) return state
     const bp = state.blueprint || { sections: [], tasks: [] }
     const sections = (bp.sections || []).some(s => s.id === args.sectionId) ? bp.sections : [...(bp.sections || []), { id: args.sectionId || 'sec-adhoc', title: args.sectionTitle || args.sectionId || '临时板块', order: (bp.sections || []).length + 1 }]
-    const nt = { id: args.taskId, sectionId: args.sectionId || 'sec-adhoc', title: args.title || args.taskId, description: args.description || '', acceptance: args.acceptance || '', dependsOn: args.dependsOn || [], scope: args.scope || [], estimateMinutes: args.estimateMinutes || null }
+    const nt = { id: args.taskId, sectionId: args.sectionId || 'sec-adhoc', title: args.title || args.taskId, description: args.description || '', acceptance: args.acceptance || '', dependsOn: asArray(args.dependsOn), scope: asArray(args.scope), estimateMinutes: args.estimateMinutes || null }
     return {
       ...state,
       blueprint: { ...bp, sections, tasks: [...(bp.tasks || []), nt] },
@@ -328,7 +355,7 @@ function computeOverview(state) {
   const edges = []
   for (const t of blueprint.tasks || []) {
     const from = regionOfTask[t.sectionId]
-    for (const dep of t.dependsOn || []) {
+    for (const dep of (Array.isArray(t.dependsOn) ? t.dependsOn : [])) {
       const depTask = (blueprint.tasks || []).find(x => x.id === dep)
       const to = depTask ? regionOfTask[depTask.sectionId] : null
       if (from && to && from !== to) {
@@ -415,7 +442,7 @@ function computeTaskMetrics(state) {
 
 export const projectBoardProjection = {
   key: 'projectBoard',
-  stateVersion: 9,
+  stateVersion: 11,
   stateSchema: passthroughSchema,
   init(header) {
     const root = activeRoot(header && header.cwd)
