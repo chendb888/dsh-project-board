@@ -1,7 +1,19 @@
 /** 零模型自动模式：确定性扫描仓库生成蓝图 + 按文件/测试/TODO 自动判定进度，减少对大模型依赖。 */
 import { readFileSync, existsSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, basename, extname } from 'node:path'
+import { Worker } from 'node:worker_threads'
 import { TEMPLATES, detectTemplate, pdfTasks } from './spd.js'
+
+/** 全量同步 off-main-thread（worker），返回 {statuses,changed}，防阻塞 */
+export function fullSyncAsync(cwd) {
+  return new Promise(res => {
+    try {
+      const w = new Worker(new URL('./sync-worker.js', import.meta.url), { workerData: { cwd } })
+      w.on('message', m => { res(m || { statuses: null, changed: 0 }); try { w.terminate() } catch {} })
+      w.on('error', () => { res({ statuses: null, changed: 0 }); try { w.terminate() } catch {} })
+    } catch { res({ statuses: null, changed: 0 }) }
+  })
+}
 
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.dsh-project', 'coverage', '.next', 'out', 'dist-publish'])
 const isDir = p => { try { return statSync(p).isDirectory() } catch { return false } }
@@ -141,13 +153,7 @@ export function registerAutoRoutes(ctx, loadBp, saveBp) {
     if (!root) return send(res, 400, { error: 'bad-root' })
     const bpPath = join(root, '.dsh-project', 'blueprint.json')
     if (!existsSync(bpPath)) return send(res, 404, { error: 'no-blueprint' })
-    try {
-      const bp = JSON.parse(readFileSync(bpPath, 'utf8'))
-      const changed = autoSync(root, bp)
-      if (changed) writeFileSync(bpPath, JSON.stringify(bp, null, 2) + '\n', 'utf8')
-      const statuses = {}
-      for (const t of bp.tasks || []) statuses[t.id] = t.status
-      send(res, 200, { ok: true, changed, statuses })
-    } catch (e) { send(res, 500, { error: String(e.message || e) }) }
+    const r = await fullSyncAsync(root)
+    send(res, 200, { ok: true, changed: r.changed, statuses: r.statuses })
   })
 }

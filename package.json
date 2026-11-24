@@ -1,6 +1,6 @@
 {
   "name": "@chendb888/dsh-project-board",
-  "version": "0.6.9",
+  "version": "0.6.10",
   "type": "module",
   "description": "通用项目白盒看板：蓝图驱动的即时布局与实时进度（领域无关）",
   "meta": {
@@ -22,7 +22,8 @@
     "project-2-board/lib/auto.js",
     "project-2-board/lib/spd.js",
     "project-3-guide/lib/guide.js",
-    "contracts/validator.js"
+    "contracts/validator.js",
+    "project-2-board/lib/sync-worker.js"
   ],
   "exports": {
     ".": "./index.js",

@@ -56,36 +56,33 @@ function saveMetrics(cwd, taskId, rec) {
 function syncEnabled(cwd) {
   try { return JSON.parse(readFileSync(join(cwd, '.dsh-project', 'sync-config.json'), 'utf8')).enabled !== false } catch { return true }
 }
-/** 事件驱动自动同步：事件路径只做廉价 existsSync 判定；全量扫描防抖放后台（2s），避免阻塞主线程卡死 */
-let fullSyncTimer = null
-function scheduleFullSync(cwd) {
-  if (fullSyncTimer) return
-  fullSyncTimer = setTimeout(() => {
-    fullSyncTimer = null
-    try {
-      const p = join(cwd, '.dsh-project', 'blueprint.json')
-      const bp = JSON.parse(readFileSync(p, 'utf8'))
-      const ch = autoSync(cwd, bp)
-      if (ch) writeFileSync(p, JSON.stringify(bp, null, 2) + '\n', 'utf8')
-    } catch {}
-  }, 2000)
+/** 全量对齐＋降频＋防阻塞：worker 线程做全量 autoSync（≥5s 节流），事件路径廉价合并 worker 全量结果 */
+import { Worker } from 'node:worker_threads'
+const FULL_INTERVAL = 5000
+let lastFull = 0
+let workerBusy = false
+let cachedStatuses = null
+function runFullSyncWorker(cwd) {
+  if (workerBusy || Date.now() - lastFull < FULL_INTERVAL) return
+  workerBusy = true
+  try {
+    const w = new Worker(new URL('./sync-worker.js', import.meta.url), { workerData: { cwd } })
+    w.on('message', (m) => { workerBusy = false; lastFull = Date.now(); if (m && m.statuses) cachedStatuses = m.statuses; try { w.terminate() } catch {} })
+    w.on('error', () => { workerBusy = false; try { w.terminate() } catch {} })
+    w.on('exit', () => { workerBusy = false })
+  } catch { workerBusy = false }
 }
 function applyAutoSync(state) {
   if (process.env.DSH_PROJECTION_NO_PERSIST) return state
   if (!state.cwd || !state.blueprint || !syncEnabled(state.cwd)) return state
+  runFullSyncWorker(state.cwd)
+  if (!cachedStatuses) return state
   const tasks = { ...state.tasks }
   let changed = false
-  for (const t of state.blueprint.tasks || []) {
-    const cur = tasks[t.id]
-    if (!cur || cur.status === 'running') continue
-    const sec = t.sectionId || ''
-    const scope = t.scope || []
-    if (/doc|test|pdf/.test(sec) || /^(文档|测试|PDF)/.test(t.title || '')) {
-      const st = scope.length && scope.every(s => existsSync(join(state.cwd, String(s).split(':')[0]))) ? 'done' : 'pending'
-      if (st !== cur.status) { tasks[t.id] = { ...cur, status: st }; changed = true }
-    }
+  for (const id of Object.keys(tasks)) {
+    const st = cachedStatuses[id]
+    if (st && tasks[id].status !== 'running' && st !== tasks[id].status) { tasks[id] = { ...tasks[id], status: st }; changed = true }
   }
-  scheduleFullSync(state.cwd)
   return changed ? { ...state, tasks } : state
 }
 
