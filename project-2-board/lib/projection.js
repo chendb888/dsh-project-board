@@ -439,7 +439,7 @@ function computeTaskMetrics(state) {
 
 export const projectBoardProjection = {
   key: 'projectBoard',
-  stateVersion: 11,
+  stateVersion: 12,
   stateSchema: passthroughSchema,
   init(header) {
     const root = activeRoot(header && header.cwd)
