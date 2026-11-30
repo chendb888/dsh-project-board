@@ -9,7 +9,7 @@
  * 纯同步 fold；无关事件返回同引用（Object.is 门控）。
  */
 
-import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, existsSync, writeFileSync, mkdirSync, statSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { autoSync } from './auto.js'
 
@@ -417,6 +417,22 @@ function computeTaskEta(state) {
   return out
 }
 
+/** 估算 TOKEN：优先显式 estimateTokens/estimateMinutes；否则按 scope 规模（行数×15）估算，保证估算功能始终有值 */
+const locOf = p => { try { return readFileSync(p, 'utf8').split('\n').length } catch { return 0 } }
+function estTokens(state, t) {
+  if (t.estimateTokens) return t.estimateTokens
+  if (t.estimateMinutes) return t.estimateMinutes * 2000
+  let loc = 0
+  for (const s of t.scope || []) {
+    const p = join(state.cwd || '', String(s).split(':')[0])
+    if (!existsSync(p)) continue
+    try {
+      if (statSync(p).isDirectory()) { for (const e of readdirSync(p)) { const q = join(p, e); try { if (statSync(q).isFile()) loc += locOf(q) } catch {} } }
+      else loc += locOf(p)
+    } catch {}
+  }
+  return Math.max(2000, Math.round(loc * 15))
+}
 /** 每任务时间/TOKEN 指标：done=实耗；running=已耗+还需+预估；pending=预估 */
 const DEFAULT_TOKENS = 20000
 function computeTaskMetrics(state) {
@@ -426,7 +442,7 @@ function computeTaskMetrics(state) {
     const t = state.tasks[id]
     const elapsed = t.elapsedMs != null ? t.elapsedMs : (t.startedAt ? ((t.endedAt || Date.now()) - t.startedAt) : 0)
     const used = (state.tokens || {})[id] || 0
-    const est = t.estimateTokens || (t.estimateMinutes ? t.estimateMinutes * 2000 : null)
+    const est = estTokens(state, t)
     out[id] = {
       elapsedMs: t.status === 'pending' ? 0 : elapsed,
       remainingMs: t.status === 'done' ? 0 : (eta[id] ? eta[id].ms : null),
