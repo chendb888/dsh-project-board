@@ -239,7 +239,12 @@ window.__ModuleLoader__.load({
     const metricsOf = (n, view) => {
       const ids = taskIdsOf(n)
       const m = view.taskMetrics || {}
-      return ids.reduce((a, id) => { const x = m[id] || actMetric(id, view) || {}; return { elapsed: a.elapsed + (x.elapsedMs || 0), remaining: a.remaining + (x.remainingMs || 0), used: a.used + (x.tokensUsed || 0), est: a.est + (x.tokensEst || 0) } }, { elapsed: 0, remaining: 0, used: 0, est: 0 })
+      return ids.reduce((a, id) => {
+        const x = m[id] || actMetric(id, view) || {}
+        const bt = (view.blueprint.tasks || []).find(t => t.id === id)
+        const est = x.tokensEst || (bt && bt.estimateMinutes ? bt.estimateMinutes * 2000 : 0)
+        return { elapsed: a.elapsed + (x.elapsedMs || 0), remaining: a.remaining + (x.remainingMs || 0), used: a.used + (x.tokensUsed || 0), est: a.est + est }
+      }, { elapsed: 0, remaining: 0, used: 0, est: 0 })
     }
     const metricsLine = (n, view) => {
       const m = metricsOf(n, view)
