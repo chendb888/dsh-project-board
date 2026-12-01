@@ -598,6 +598,15 @@ window.__ModuleLoader__.load({
             ),
             h('div', { style: { ...T.card, padding: '12px' } },
               h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, h(Ring, { pct: blendedPct(view), color: (view.counts || {}).running > 0 ? C.running : C.done }), h('h3', { style: T.h }, '项目总览'), h('span', { style: { ...T.sub, fontSize: '10px' } }, '基线 V2.71'), h('span', { style: { ...T.sub, fontSize: '10px', marginLeft: 'auto', color: syncOn ? C.done : C.pending } }, syncOn ? (view.autoSync ? '⚡同步 ' + new Date(view.autoSync.at).toLocaleTimeString() + (view.autoSync.changed ? ' ·更新' + view.autoSync.changed : ' ·一致') : '⚡同步…') : '⏸同步关'), onManualSync ? h('button', { style: { ...T.back, marginBottom: 0, padding: '2px 8px' }, onClick: onManualSync, title: '立即同步' }, '🔄') : null, onToggleSync ? h('button', { style: { ...T.back, marginBottom: 0, padding: '2px 8px' }, onClick: onToggleSync }, syncOn ? '关同步' : '开同步') : null),
+              h('div', { style: { display: 'flex', gap: '14px', flexWrap: 'wrap', marginTop: '8px', padding: '8px', border: '1px solid var(--dsw-alias-border-l1)', borderRadius: '8px', background: 'var(--dsw-alias-bg-layer-2)' } }, (() => {
+                const tm = view.taskMetrics || {}; let rMs = 0, rTok = 0, eMs = 0, eTok = 0
+                for (const t of view.blueprint.tasks || []) { const x = tm[t.id] || {}; if (x.elapsedMs) rMs += x.elapsedMs; else eMs += (t.estimateMinutes || 10) * 60000; if (x.tokensUsed) rTok += x.tokensUsed; else eTok += (x.tokensEst || 0) }
+                return [
+                  h('span', { style: { ...T.sub, fontSize: '12px', color: 'var(--dsw-alias-label-primary)' } }, '⏱ 总用时 ' + fmtMs(rMs + eMs)),
+                  h('span', { style: { ...T.sub, fontSize: '12px', color: 'var(--dsw-alias-label-primary)' } }, '🪙 总TOKEN ' + fmtTok(rTok + eTok)),
+                  h('span', { style: { ...T.sub, fontSize: '10px' } }, '实耗 ' + fmtMs(rMs) + ' / ' + fmtTok(rTok) + ' tok · 其余为估算'),
+                ]
+              })()),
               h(OverallBar, { view }),
               h('div', { style: { ...T.sub, marginTop: '6px' } }, `完成 ${(view.counts || {}).done || 0} · 进行 ${(view.counts || {}).running || 0} · 阻塞 ${(view.counts || {}).blocked || 0} · 未认领 ${(view.unclaimed || []).length}`),
               h(Proposals, { view }),
