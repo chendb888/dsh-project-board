@@ -2,7 +2,7 @@
  *  左=编号任务树(含💬对话方块) 中=代码/文件资源管理器 右=导游+总览；对话上方常驻进度条。
  *  仅 require('react')；--dsw-alias-* 令牌。 */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-project-board',
+  id: '@chendb888/dsh-project-board',
   factory(require) {
     const React = require('react')
     const { useState, useEffect, useLayoutEffect, useRef } = React
