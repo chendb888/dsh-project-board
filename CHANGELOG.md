@@ -2,6 +2,12 @@
 
 本文件记录 dsh-project-board 逐版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本遵循 [SemVer](https://semver.org/)。
 
+## [0.6.15] - 2026-12-18
+
+### Fixed
+- `client.js` 模块注册 id 由开发期名字 `@local/dsh-project-board` 改为发布名 `@chendb888/dsh-project-board`（与 PR #3 同修复；npm 安装后浏览器端模块可正常加载）。
+- `package.json` 增加 `repository` 字段（指向本仓库），DSH 官方插件市场（awesome-dsh-plugin）的 npm 探测可据此把 npm 包映射到仓库并统计市场下载量。
+
 ## [0.6.3] - 2026-11-22
 
 ### Added

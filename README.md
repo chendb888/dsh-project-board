@@ -30,6 +30,9 @@ dsh plugin --profile web add @chendb888/dsh-project-board
 
 ## 版本更新说明
 
+### 0.6.15（2026-12-18）
+- 修复 `client.js` 注册 id 为发布名 `@chendb888/dsh-project-board`；`package.json` 补 `repository` 字段，便于 DSH 官方插件市场统计下载量。
+
 ### 0.6.3（2026-11-22）
 - 📝 补充 **README + CHANGELOG** 项目说明文档并纳入 npm 发布，用户可在 npm/GitHub 看到完整功能说明与逐版本更新内容。
 - 0.3.0–0.6.2 迭代明细见 `docs/baseline/16_迭代变更记录与现状基线.md`。

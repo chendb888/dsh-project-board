@@ -1,8 +1,12 @@
 {
   "name": "@chendb888/dsh-project-board",
-  "version": "0.6.14",
+  "version": "0.6.15",
   "type": "module",
   "description": "通用项目白盒看板：蓝图驱动的即时布局与实时进度（领域无关）",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chendb888/dsh-project-board.git"
+  },
   "meta": {
     "title": "项目白盒看板",
     "description": "领域无关项目看板：蓝图驱动即时布局、实时任务进度/ETA、代码下钻、编辑卡与导游。"
