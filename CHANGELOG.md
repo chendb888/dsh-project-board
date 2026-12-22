@@ -2,6 +2,11 @@
 
 本文件记录 dsh-project-board 逐版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本遵循 [SemVer](https://semver.org/)。
 
+## [0.6.16] - 2026-12-22
+
+### Changed
+- 统一双语命名：英文在前、中文在后（Project Board · 项目白盒看板）；README 标题、包描述、meta 与关键词改为中英双语，便于中英文搜索。
+
 ## [0.6.15] - 2026-12-18
 
 ### Fixed

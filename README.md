@@ -1,6 +1,12 @@
-# dsh-project-board · 项目白盒看板
+# Project Board · 项目白盒看板
+
+> **Project Board · 项目白盒看板** — a domain-agnostic DSH project visualization plugin: blueprint-driven layout, real-time task status/progress/ETA, code drill-down (edit card + diff), dependency DAG, critical path, burndown chart and guide sidecar.
 
 > 领域无关的 DSH 项目可视化插件：蓝图驱动即时布局、实时任务状态/进度/ETA、代码下钻（编辑卡+diff）、依赖 DAG、关键路径、燃尽图、导游旁路。像经营店铺一样看清你的项目全貌。
+
+## 0.6.16 更新说明
+
+- 统一双语命名格式：英文在前、中文在后（Project Board · 项目白盒看板）；README 标题、包描述、meta 与关键词改为中英双语。
 
 ## 功能特性
 
