@@ -2,6 +2,11 @@
 
 本文件记录 dsh-project-board 逐版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本遵循 [SemVer](https://semver.org/)。
 
+## [0.6.17] - 2026-12-22
+
+### Added
+- 项目介绍（README）新增「AI 卡片（AI Usage Card）」章节：列出全部功能与使用方式并含当前版本号，供 AI 搜索/读取、在用户不会用时教学（发布前门禁 `ai-card` 会检查）。
+
 ## [0.6.16] - 2026-12-22
 
 ### Changed

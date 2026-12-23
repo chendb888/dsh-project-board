@@ -1,6 +1,6 @@
 {
   "name": "@chendb888/dsh-project-board",
-  "version": "0.6.16",
+  "version": "0.6.17",
   "type": "module",
   "description": "Project Board · 项目白盒看板 — Domain-agnostic whitebox project board: blueprint-driven instant layout, real-time task progress/ETA, code drill-down, edit card & diff, guide sidecar. | 通用项目白盒看板：蓝图驱动的即时布局与实时进度（领域无关）",
   "repository": {
