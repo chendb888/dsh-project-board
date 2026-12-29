@@ -4,6 +4,11 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本遵循 [SemVer](https://semver.org/)。
 迭代内部编号（V2.x）与发布版本对照见 `docs/baseline/16_迭代变更记录与现状基线.md`。
 
+## [0.6.22] - 2026-12-29
+
+### Fixed
+- 重新发布 0.6.22：把 README 的 AI 卡片（AI Usage Card）补进 npm 包与魔搭仓库的 README——0.6.21 发布时 AI 卡片只写进了 GitHub，npm/魔搭 用的快照 README 仍是旧版。功能与 0.6.21 相同（文件星图、项目图谱 Bento、统一模型与 AI 导游、设计文档同步等）。
+
 ## [0.6.21] - 2026-12-29
 
 ### Changed
