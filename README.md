@@ -1,52 +1,18 @@
-# Project Board · 项目白盒看板
+# dsh-project-board · 项目白盒看板
 
-> **Project Board · 项目白盒看板** — a domain-agnostic DSH project visualization plugin: blueprint-driven layout, real-time task status/progress/ETA, code drill-down (edit card + diff), dependency DAG, critical path, burndown chart and guide sidecar.
+![项目白盒看板封面](https://raw.githubusercontent.com/chendb888/dsh-project-board/main/docs/images/cover.png)
 
 > 领域无关的 DSH 项目可视化插件：蓝图驱动即时布局、实时任务状态/进度/ETA、代码下钻（编辑卡+diff）、依赖 DAG、关键路径、燃尽图、导游旁路。像经营店铺一样看清你的项目全貌。
-
-## AI 卡片（AI Usage Card） · Project Board · 项目白盒看板
-
-> 给 AI 阅读的功能说明（类似项目 /help）。用户问「看板怎么用 / 不会用 / 有哪些功能」时，AI 先读本卡片。
-
-- 项目：Project Board · 项目白盒看板
-- 包名：@chendb888/dsh-project-board
-- 适用版本：v0.6.17
-- 源码：https://github.com/chendb888/dsh-project-board
-
-### 功能清单（全部功能）
-- **蓝图驱动看板**：`project_init` / `project_bootstrap` 结构化分解（板块 → 任务树 + 依赖 + 验收 + scope + 估算），文档门控。
-- **实时白盒看板**：任务卡、进度环、板块分组、散任务时间序；状态 / 当前动作 / ETA 实时刷新。
-- **代码下钻**：点入代码 / 编辑卡（文档可点击）、编号跳转、diff 预览。
-- **依赖可视化**：依赖 DAG、关键路径高亮、燃尽图。
-- **人工确认闸门**：蓝图编辑、人工确认/重开、证据门（无证据不得 done）。
-- **导游解说**：因果链旁路解说（为什么这样设计 / 卡在哪 / 下一步）。
-- **语音交互**：语音输入（SpeechRecognition → 输入框）+ 自动播报（speechSynthesis 朗读新回复）。
-- **重启不丢态**：从会话事件日志重建，DSH 重启 / 会话 fork 后看板完整恢复。
-
-### 如何使用
-1. 安装：`dsh plugin --profile web add @chendb888/dsh-project-board`
-2. 打开：在 DSH 对话界面打开项目看板页签；或对 AI 说「打开项目看板」。
-3. 常用操作：
-   - 新建项目蓝图：对 AI 说「给这个项目建个看板」→ AI 调用 `project_init` / `project_bootstrap`。
-   - 看进度：看板卡片显示任务状态/进度/ETA；点卡片看详情与代码下钻。
-   - 语音：输入框旁「🎤」语音输入，工具条「🔊 播报开 / 🔇 播报关」切换自动朗读。
-4. 不会用怎么办（给 AI 的指引）：按上面功能清单逐条解释，给出第一步操作示例；需要新建/更新任务时调用看板的 `project_* / task_*` 工具。
-
-
-## 0.6.17 更新说明
-
-- 项目介绍 README 新增「AI 卡片（AI Usage Card）」章节：全部功能 + 如何使用 + v0.6.17，供 AI 读取并教用户使用（发布前门禁要求）。
-- 包描述/meta 双语与读卡流程保持一致。
-
-## 0.6.16 更新说明
-
-- 统一双语命名格式：英文在前、中文在后（Project Board · 项目白盒看板）；README 标题、包描述、meta 与关键词改为中英双语。
 
 ## 功能特性
 
 - **蓝图驱动看板**：`project_init` / `project_bootstrap` 结构化分解（板块→任务树+依赖+验收+scope+估算），文档门控。
 - **实时白盒看板**：任务卡、进度环、板块分组、散任务时间序；状态/当前动作/ETA 实时刷新。
 - **代码下钻**：点入代码/编辑卡（可点击开文档）、编号跳转、diff 预览。
+- **项目图谱**（0.6.16+）：看板根视图内嵌 Graphify 代码图谱（项目总览板块级总览 / 任务 scope + 1-hop 影响面），只读、可搜索、点节点下钻代码；支持过期提示与一键重建。
+- **设计文档驱动同步**（0.6.17+）：解析设计文档的模块/路径/任务并与真实文件夹结构对齐，缺任务/缺 scope 生成蓝图提案（已确认蓝图经人工批准），图谱总览与项目总览同源同序；提供 `project_sync` 与「同步文档」按钮。
+- **统一模型与 AI 导游**（0.6.18+）：设计语义（业务流程/状态机/ER/数据字典/接口）与真实文件/符号/任务合成统一模型；图谱卡提供业务流程、状态转换、ER·数据字典、文件星图视图，节点详情可发问导游并带来源引用；提供 `project_context` 与 `GET /project-board/api/context`。
+- **文件星图**（0.6.21+）：文件依赖按顶层目录聚成彩色星团，确定性力导向星座布局 + 星尘/星云/银河背景；标签自动避让，点击星体高亮依赖链、双击开源码，可拖动/缩放，颜色区分 EXTRACTED 与 INFERRED 引力线。
 - **依赖可视化**：依赖 DAG（SVG 流程图）、关键路径高亮、燃尽图。
 - **人工确认闸门**：蓝图编辑、人工确认/重开、证据门（无证据不得 done）。
 - **导游解说**：因果链旁路解说（为什么这样设计/卡在哪/下一步）。
@@ -67,27 +33,58 @@ dsh plugin --profile web add @chendb888/dsh-project-board
 2. 人工确认蓝图后，`task_claim` 领取任务、`task_done` 附证据完成。
 3. 打开「看板」视图页签查看实时进度、依赖 DAG、关键路径。
 4. 点任务卡下钻代码/编辑卡；导游旁路提供因果解说。
+5. 项目图谱：首次点「生成图谱」（或终端执行 `uv tool install graphifyy` 后运行 `graphify extract . --code-only`）；在「项目图谱」卡片切换任务即可查看该任务 scope 的代码节点与 1-hop 影响面。
 
 ## 版本更新说明
 
-### 0.6.15（2026-12-18）
-- 修复 `client.js` 注册 id 为发布名 `@chendb888/dsh-project-board`；`package.json` 补 `repository` 字段，便于 DSH 官方插件市场统计下载量。
+### 0.6.16（2026-12-29）
+- 🧭 **项目图谱**：根视图「小工具」替换为 Graphify 图谱板块——全项目社区总览、任务 scope + 1-hop 影响面子图、EXTRACTED/INFERRED 边标注、过期提示与「更新图谱」，点节点复用代码查看器。
+- 🛠 燃尽图/任务流程图折叠进「项目总览」；修复 client 模块注册 id 与包名不一致。
+
+### 0.6.4（2026-11-22）
+- ⚡ **事件驱动自动同步**：任务完成即同步进度（tool/result、turn/end 即时触发），不再仅靠轮询。
+- 🔄 **同步开关 + 手动同步**：sync-config 控制自动同步，总览面板手动同步按钮。
+
+**更新位置示意**（红虚线框标注本次更新区域）：
+
+![0.6.4 更新位置](https://raw.githubusercontent.com/chendb888/dsh-project-board/main/docs/images/update-0.6.4.png)
+
+> ① 右上同步控制区（事件驱动同步 + 🔄手动 + 开/关）；② 板块进度卡（任务完成即时同步 + 动态进度条）。
+
+### 0.6.2（2026-11-22）
+- 🔁 **自动同步全覆盖**：覆盖所有有 scope 的任务（不覆盖真实 running）；总览显示自动同步状态 + 基线版本。
+
+### 0.6.1（2026-11-22）
+- 📊 **零散任务计量**：真实耗时回退 + 工具估算，done 卡显示实耗/估算。
+
+### 0.6.0（2026-11-22）
+- 🧩 **M6 完成**：模块按测试覆盖/构建信号判 done；领域模板（web-app/library/docs）+ PDF 文本提取建板。
+
+### 0.5.0（2026-11-22）
+- 🤖 **零模型自动模式**：确定性扫描生成蓝图（文档/测试/模块/TODO）+ 按真实信号自动判进度，无需 Agent 操作；⚡ 自动建板。
+
+### 0.4.0（2026-11-21）
+- 🌐 **正式开源**（MIT）；依赖 **SVG 流程图**（横向）、**动态加载进度**、编号跳转/关键路径/燃尽图/依赖 DAG。
+- 🧭 **导游即场问答**；**对话框常驻**跨层级保留；**真实用量计量**（对接 DSH sessionTokens，metrics.json 持久化）。
 
 ### 0.6.3（2026-11-22）
-- 📝 补充 **README + CHANGELOG** 项目说明文档并纳入 npm 发布，用户可在 npm/GitHub 看到完整功能说明与逐版本更新内容。
-- 0.3.0–0.6.2 迭代明细见 `docs/baseline/16_迭代变更记录与现状基线.md`。
+- 📝 补充 **README + CHANGELOG** 项目说明并纳入 npm 发布，用户可在 npm/GitHub/市场看到完整功能与更新内容。
 
 ### 0.2.0（2026-11-20）
-- ✨ 新增**语音输入**（SpeechRecognition→composer）与**自动播报**（speechSynthesis 读新回复）。
-- ✨ 依赖关系改 **SVG 流程图**（节点+箭头+状态色）；进度改**动态加载%**。
-- ✨ 最新对话**即时可见**（tool/call 即刻记入活动流）。
-- 📦 重发 npm + 推 GitHub + 更新官方市场条目。
+- 🎤 **语音输入** + **自动播报**；零散任务按时间序；依赖用任务标题逐行显示。
 
 ### 0.1.0（2026-11-20）
 - 🎉 首次正式发布到 npm（`@chendb888/dsh-project-board`）。
 - 蓝图初始化、实时白盒看板、代码下钻、编号跳转、关键路径、燃尽图、依赖 DAG、面板内蓝图编辑、人工确认/重开闸门、导游解说。
 
-> 完整迭代记录见 [`docs/baseline/16_迭代变更记录与现状基线.md`](docs/baseline/16_迭代变更记录与现状基线.md)。
+> 完整逐版本变更见 [`CHANGELOG.md`](CHANGELOG.md)；迭代内部编号（V2.x）对照见 [`docs/baseline/16_迭代变更记录与现状基线.md`](docs/baseline/16_迭代变更记录与现状基线.md)。
+
+## 维护说明
+
+- **发布流程**：改代码 → `node --test`（60 绿）→ 更新 CHANGELOG/README/迭代记录 → bump version → staging 公开包（`npm pack --dry-run` 核对含 README/CHANGELOG/locale/icon）→ `npm publish --registry=https://registry.npmjs.org` → 推 GitHub + 更新市场条目 → 核实 npm readme 非空/镜像同步。
+- **上架材料硬门禁**：README + CHANGELOG + locale(en/zh) + icon 必备，缺失不得发布。
+- **数据兼容**：蓝图落盘 `.dsh-project/`；状态以会话事件日志为事实源；投影 stateVersion 升级触发干净重建；dependsOn/scope 须为数组。
+- 详见 [`CHANGELOG.md` 维护说明节](CHANGELOG.md#维护说明maintenance)。
 
 ## 数据与隐私
 

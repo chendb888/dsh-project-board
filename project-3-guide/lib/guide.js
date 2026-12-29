@@ -5,11 +5,14 @@
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
+import { buildContextPack } from '../../project-2-board/lib/unified-model.js'
 
 const CAUSAL = /为什么|为了|因为|权衡|原因是|考虑到|之所以|由于|取舍|代价/
 const MAX_ENTRIES = 5
 const CONTEXT_CHARS = 2500
-const MAX_TOKENS = 400
+// 本地推理模型（如 qwen4-35b thinking）先消耗 reasoning tokens，再输出正文；
+// 400 会被 reasoning 吃光导致 content 为空。默认给足预算，UI 可在 config 覆盖。
+const MAX_TOKENS = 2048
 
 export const DEFAULT_GUIDE_CONFIG = { provider: 'local', baseURL: 'http://127.0.0.1:8080/v1', model: 'qwen3.8-27b', tokensCap: MAX_TOKENS }
 
@@ -60,8 +63,11 @@ export async function generateExplanation(cwd, taskId, blueprint, cfg = {}) {
   const task = (blueprint.tasks || []).find(t => t.id === taskId)
   if (!task) throw new Error('GUIDE_UNKNOWN_TASK')
   const ctxFiles = readScope(cwd, task.scope)
-  const context = ctxFiles.map(f => `### ${f.path}\n${f.code}`).join('\n\n') || '（无代码上下文）'
-  const prompt = `你是代码导游。针对任务「${task.title}」（验收：${task.acceptance || ''}），阅读以下代码，写一段因果解说：解释为什么这样实现、做了哪些权衡、与前后步骤的关联。必须使用因果连接词（为什么/因为/权衡/考虑到），≥60字，不要复述代码。\n\n${context}`
+  let pack = null
+  try { pack = buildContextPack(cwd, { id: 'task:' + taskId }) } catch { /* 无统一模型时退回代码片段 */ }
+  const codeContext = ctxFiles.map(f => `### ${f.path}\n${f.code}`).join('\n\n')
+  const context = (pack && pack.promptText ? pack.promptText.slice(0, 7000) : '') + (codeContext ? `\n\n## 关键代码片段\n${codeContext}` : '') || '（无上下文）'
+  const prompt = `你是代码导游。针对任务「${task.title}」（验收：${task.acceptance || ''}），依据下面的统一模型上下文（设计文档依据 + 任务/模块 + 真实文件/符号关系 + 关键代码），写一段因果解说：解释为什么这样实现、做了哪些权衡、与前后步骤/模块/影响的关联。必须使用因果连接词（为什么/因为/权衡/考虑到），≥60字，不要复述代码。引用来源时用 [doc:路径#章节] / [file:路径:行] / [task:任务id]；推断关系请标注 INFERRED。\n\n${context}`
   let mr
   try { mr = await callModel(prompt, config) } catch (e) {
     if (e.message === 'GUIDE_MODEL_EMPTY') { try { mr = await callModel(prompt, { ...config, tokensCap: 400 }) } catch { mr = null } }
@@ -102,13 +108,24 @@ function usedOver(files) { return files.reduce((a, f) => a + f.code.length, 0) >
 export async function askContext(cwd, paths, question, title, cfg = {}) {
   const config = { ...DEFAULT_GUIDE_CONFIG, ...cfg }
   const ctxFiles = readScope(cwd, paths)
-  const context = ctxFiles.map(f => `### ${f.path}\n${f.code}`).join('\n\n') || '（无代码上下文，仅凭名称推断）'
-  const prompt = `你是项目导游。用户当前正在查看「${title || ''}」。以下是该处的代码/文件上下文：\n${context}\n\n用户问题：${question}\n请直接回答用户的问题（解释这段框架/代码是做什么、为什么这样设计），用中文，简洁准确，不要复述整段代码。`
+  let pack = null
+  try {
+    const target = (cfg.target && cfg.target.id) ? { id: cfg.target.id } : { paths: paths || [], title: title || '' }
+    pack = buildContextPack(cwd, { ...target, question })
+  } catch { /* 无统一模型时退回代码片段 */ }
+  const codeContext = ctxFiles.map(f => `### ${f.path}\n${f.code}`).join('\n\n')
+  const context = (cfg.contextText || (pack && pack.promptText) || '') + (codeContext && !pack ? `\n\n## 代码/文件片段\n${codeContext}` : '')
+  const prompt = `你是项目导游。用户当前正在查看「${title || ''}」。以下是统一模型上下文（设计文档依据、模块/任务、真实文件、符号与代码关系）：\n${context || '（无上下文，仅凭名称推断，无法验证时要明确说明）'}\n\n用户问题：${question}\n请直接回答，用中文，简洁准确：先给结论，再给依据与影响；引用来源用 [doc:路径#章节] / [file:路径:行] / [task:任务id]，Graphify 推断关系标注 INFERRED；无法从上下文验证时明确说“无法验证”，不要编造。`
   let mr
   try { mr = await callModel(prompt, config) } catch (e) {
     if (e.message === 'GUIDE_MODEL_EMPTY') { try { mr = await callModel(prompt, { ...config, tokensCap: 400 }) } catch { mr = null } }
     else mr = null
   }
-  if (mr && mr.text) return { answer: mr.text.trim(), tokens: mr.tokens, model: config.provider + '-' + config.model }
-  return { answer: `（模型暂不可用）就「${title || ''}」而言：它负责 ${(paths || []).slice(0, 2).join('、') || '该模块'} 的实现；如需详细因果解释，请稍后重试或配置云端模型。`, tokens: 0, model: 'fallback' }
+  const sources = pack ? (pack.sources || []).slice(0, 8) : []
+  if (mr && mr.text) return { answer: mr.text.trim(), tokens: mr.tokens, model: config.provider + '-' + config.model, sources, target: pack && pack.target ? pack.target.id : null }
+  if (pack) {
+    const t = pack.target
+    return { answer: `（模型暂不可用，以下为统一模型中的事实）目标「${t ? t.title : (title || '')}」；关联：任务 ${pack.stats.tasks}、文件 ${pack.stats.files}、符号 ${pack.stats.symbols}、文档 ${pack.stats.docs} 份。请重试或检查本地模型服务。`, tokens: 0, model: 'fallback', sources, target: t ? t.id : null }
+  }
+  return { answer: `（模型暂不可用）就「${title || ''}」而言：它负责 ${(paths || []).slice(0, 2).join('、') || '该模块'} 的实现；如需详细因果解释，请稍后重试或配置云端模型。`, tokens: 0, model: 'fallback', sources: [] }
 }

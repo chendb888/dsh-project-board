@@ -1,17 +1,17 @@
 {
   "name": "@chendb888/dsh-project-board",
-  "version": "0.6.17",
+  "version": "0.6.21",
   "type": "module",
-  "description": "Project Board · 项目白盒看板 — Domain-agnostic whitebox project board: blueprint-driven instant layout, real-time task progress/ETA, code drill-down, edit card & diff, guide sidecar. | 通用项目白盒看板：蓝图驱动的即时布局与实时进度（领域无关）",
+  "description": "通用项目白盒看板：蓝图驱动的即时布局与实时进度（领域无关）",
+  "meta": {
+    "title": "项目白盒看板",
+    "description": "领域无关项目看板：蓝图驱动即时布局、实时任务进度/ETA、代码下钻、编辑卡与导游。"
+  },
+  "icon": "./icon.svg",
   "repository": {
     "type": "git",
     "url": "https://github.com/chendb888/dsh-project-board.git"
   },
-  "meta": {
-    "title": "Project Board · 项目白盒看板",
-    "description": "Project Board: domain-agnostic project board with blueprint-driven layout, real-time task progress/ETA, code drill-down, edit cards and guide sidecar. | 领域无关项目看板：蓝图驱动即时布局、实时任务进度/ETA、代码下钻、编辑卡与导游。"
-  },
-  "icon": "./icon.svg",
   "files": [
     "index.js",
     "client.js",
@@ -19,15 +19,21 @@
     "icon.svg",
     "README.md",
     "CHANGELOG.md",
+    "docs/images/*.png",
     "locale/*.json",
     "project-2-board/lib/projection.js",
     "project-2-board/lib/tools.js",
     "project-2-board/lib/routes.js",
     "project-2-board/lib/auto.js",
     "project-2-board/lib/spd.js",
+    "project-2-board/lib/sync-worker.js",
     "project-3-guide/lib/guide.js",
     "contracts/validator.js",
-    "project-2-board/lib/sync-worker.js"
+    "project-2-board/lib/graph.js",
+    "project-2-board/lib/design-docs.js",
+    "project-2-board/lib/doc-sync.js",
+    "project-2-board/lib/design-semantics.js",
+    "project-2-board/lib/unified-model.js"
   ],
   "exports": {
     ".": "./index.js",
@@ -48,15 +54,9 @@
     }
   },
   "keywords": [
-    "dsh-plugin",
+    "看板",
+    "可视化",
     "dsh",
-    "project-board",
-    "kanban",
-    "blueprint",
-    "task-management",
-    "project-management",
-    "项目白盒看板",
-    "项目看板",
-    "任务管理"
+    "白盒"
   ]
 }

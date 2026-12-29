@@ -174,7 +174,9 @@ export function createInitTool(ctx) {
         const pdir = join(cwd, '.dsh-project', 'proposals')
         mkdirSync(pdir, { recursive: true })
         const id = 'prop-' + Date.now()
-        writeFileSync(join(pdir, id + '.json'), JSON.stringify({ id, status: 'pending', at: Date.now(), blueprint: bp }, null, 2), 'utf8')
+        let baseDigest = null
+        try { baseDigest = computeDigest(existing) } catch {}
+        writeFileSync(join(pdir, id + '.json'), JSON.stringify({ id, status: 'pending', at: Date.now(), source: 'project_bootstrap', baseDigest, blueprint: bp }, null, 2), 'utf8')
         return { proposalId: id, pending: true, tasks: bp.tasks.length, sections: bp.sections.length, warnings }
       }
       saveBlueprint(cwd, bp)

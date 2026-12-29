@@ -53,6 +53,40 @@ function safeJoin(root, path) {
   return abs
 }
 
+/** 蓝图差异摘要（供提案审阅：批准前看到改了什么） */
+function diffBlueprints(current, proposed) {
+  const cur = current || { sections: [], tasks: [] }
+  const next = proposed || { sections: [], tasks: [] }
+  const curTasks = new Map((cur.tasks || []).map((t) => [t.id, t]))
+  const nextTasks = new Map((next.tasks || []).map((t) => [t.id, t]))
+  const curSecs = new Map((cur.sections || []).map((s) => [s.id, s]))
+  const nextSecs = new Map((next.sections || []).map((s) => [s.id, s]))
+  const addedTasks = [...nextTasks.values()].filter((t) => !curTasks.has(t.id)).map((t) => ({ id: t.id, title: t.title, sectionId: t.sectionId || null, status: t.status || 'pending' }))
+  const removedTasks = [...curTasks.values()].filter((t) => !nextTasks.has(t.id)).map((t) => ({ id: t.id, title: t.title }))
+  const changedTasks = []
+  for (const [id, nt] of nextTasks) {
+    const ct = curTasks.get(id)
+    if (!ct) continue
+    const fields = []
+    for (const f of ['title', 'sectionId', 'status', 'dependsOn', 'scope', 'acceptance', 'description', 'estimateMinutes', 'evidence']) {
+      if (JSON.stringify(ct[f] ?? null) !== JSON.stringify(nt[f] ?? null)) fields.push(f)
+    }
+    if (fields.length) changedTasks.push({ id, title: nt.title, fields })
+  }
+  const addedSections = [...nextSecs.values()].filter((s) => !curSecs.has(s.id)).map((s) => ({ id: s.id, title: s.title }))
+  const removedSections = [...curSecs.values()].filter((s) => !nextSecs.has(s.id)).map((s) => ({ id: s.id, title: s.title }))
+  const changedSections = []
+  for (const [id, ns] of nextSecs) {
+    const cs = curSecs.get(id)
+    if (cs && (cs.title !== ns.title || cs.order !== ns.order)) changedSections.push({ id, title: ns.title })
+  }
+  return {
+    counts: { tasksAdded: addedTasks.length, tasksRemoved: removedTasks.length, tasksChanged: changedTasks.length, sectionsAdded: addedSections.length, sectionsRemoved: removedSections.length, sectionsChanged: changedSections.length },
+    addedTasks: addedTasks.slice(0, 60), removedTasks: removedTasks.slice(0, 30), changedTasks: changedTasks.slice(0, 60),
+    addedSections, removedSections, changedSections,
+  }
+}
+
 export function registerRoutes(ctx) {
   const reg = (path, handler) => ctx.effect(() => {
     try {
@@ -194,27 +228,60 @@ export function registerRoutes(ctx) {
   reg('/project-board/api/proposals', async (req, res) => {
     if (!sameOrigin(req)) return sendJson(res, 403, { error: 'cross-origin' })
     const q = query(req)
-    const root = q.get('root')
+    let root = q.get('root')
+    let body = null
+    if (req.method === 'POST') {
+      body = await readBody(req)
+      root = root || body.root
+    }
     if (!root) return sendJson(res, 400, { error: 'missing-root' })
     const pdir = join(root, '.dsh-project', 'proposals')
+    const bpFile = join(root, '.dsh-project', 'blueprint.json')
+    let bpNow = null
+    try { bpNow = existsSync(bpFile) ? JSON.parse(readFileSync(bpFile, 'utf8')) : null } catch { bpNow = null }
     if (req.method === 'GET') {
       if (!existsSync(pdir)) return sendJson(res, 200, { proposals: [] })
-      const list = readdirSync(pdir).filter(f => f.endsWith('.json')).map(f => { try { const p = JSON.parse(readFileSync(join(pdir, f), 'utf8')); return { id: p.id, status: p.status, at: p.at, tasks: (p.blueprint.tasks || []).length } } catch { return null } }).filter(Boolean)
+      let nowDigest = null
+      try { nowDigest = bpNow ? computeDigest(bpNow) : null } catch {}
+      const list = readdirSync(pdir).filter(f => f.endsWith('.json')).map(f => {
+        try {
+          const p = JSON.parse(readFileSync(join(pdir, f), 'utf8'))
+          const diff = diffBlueprints(bpNow, p.blueprint)
+          return {
+            id: p.id, status: p.status, at: p.at, source: p.source || '',
+            tasks: (p.blueprint.tasks || []).length,
+            summary: p.summary || null,
+            diff,
+            conflicts: !!(p.status === 'pending' && p.baseDigest && (nowDigest || null) !== p.baseDigest),
+          }
+        } catch { return null }
+      }).filter(Boolean)
       return sendJson(res, 200, { proposals: list })
     }
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'method-not-allowed' })
-    const body = await readBody(req)
     const { id, action } = body
     const pf = join(pdir, (id || '') + '.json')
     if (!id || !existsSync(pf)) return sendJson(res, 404, { error: 'no-proposal' })
     try {
       const p = JSON.parse(readFileSync(pf, 'utf8'))
       if (action === 'approve') {
+        if (p.baseDigest) {
+          let nowDigest = null
+          try { nowDigest = bpNow ? computeDigest(bpNow) : null } catch {}
+          if ((nowDigest || null) !== p.baseDigest) {
+            return sendJson(res, 409, {
+              error: 'blueprint-changed',
+              message: '蓝图在提案生成后已变化（可能有任务状态/证据更新），为避免覆盖最新状态，请重新生成同步提案后再批准。',
+              currentDigest: nowDigest, baseDigest: p.baseDigest,
+            })
+          }
+        }
         const bp = p.blueprint
         bp.project.confirmedAt = Date.now()
         bp.digest = computeDigest(bp)
-        writeFileSync(join(root, '.dsh-project', 'blueprint.json'), JSON.stringify(bp, null, 2) + '\n', 'utf8')
+        writeFileSync(bpFile, JSON.stringify(bp, null, 2) + '\n', 'utf8')
         p.status = 'approved'
+        p.approvedAt = Date.now()
       } else if (action === 'reject') p.status = 'rejected'
       else return sendJson(res, 400, { error: 'bad-action' })
       writeFileSync(pf, JSON.stringify(p, null, 2), 'utf8')
@@ -269,7 +336,7 @@ export function registerRoutes(ctx) {
     const { root, question, paths, title } = body
     if (!root || !question) return sendJson(res, 400, { error: 'missing-params' })
     try {
-      const r = await askContext(root, paths || [], question, title, body.config || {})
+      const r = await askContext(root, paths || [], question, title, { ...(body.config || {}), target: body.target || null })
       return sendJson(res, 200, r)
     } catch (e) {
       return sendJson(res, 500, { error: 'ask-failed', message: String(e.message || e) })

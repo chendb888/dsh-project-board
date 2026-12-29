@@ -85,6 +85,9 @@ export function autoSync(root, bp) {
   for (const t of bp.tasks || []) {
     const sec = t.sectionId || ''
     const isAuto = sec.startsWith('sec-auto')
+    // 零模型自动模式的进度推断只作用于 autoBlueprint 生成的蓝图；
+    // 设计文档/人工蓝图的状态由 task_claim/task_done 状态机与证据门管理，不能仅凭文件存在就标 done。
+    if (!String(bp.generatedBy || '').startsWith('auto')) continue
     if (t.status === 'running' && !isAuto) continue // 不覆盖真实运行中任务
     const scope = t.scope || []
     let status = t.status
