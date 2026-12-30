@@ -71,6 +71,11 @@ dsh plugin --profile web add @chendb888/dsh-project-board
 ## 版本更新说明
 
 
+
+### 0.6.23（2026-12-30）
+
+- 补充开源协议声明：新增 LICENSE（MIT）文件，package.json 增加 `"license": "MIT"` 字段，npm / GitHub / 魔搭 均可见协议。
+
 ### 0.6.22（2026-12-29）
 
 - 重新发布 0.6.22：把 README 的 AI 卡片（AI Usage Card）补进 npm 包与魔搭仓库的 README——0.6.21 发布时 AI 卡片只写进了 GitHub，npm/魔搭 用的快照 README 仍是旧版。功能与 0.6.21 相同（文件星图、项目图谱 Bento、统一模型与 AI 导游、设计文档同步等）。
