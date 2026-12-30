@@ -4,6 +4,11 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本遵循 [SemVer](https://semver.org/)。
 迭代内部编号（V2.x）与发布版本对照见 `docs/baseline/16_迭代变更记录与现状基线.md`。
 
+## [0.6.23] - 2026-12-29
+
+### Added
+- 补充开源协议声明：新增 LICENSE（MIT）文件，package.json 增加 `"license": "MIT"` 字段，npm / GitHub / 魔搭 均可见协议。
+
 ## [0.6.22] - 2026-12-29
 
 ### Fixed
